@@ -4,21 +4,21 @@ Ce répertoire contient les templates Python pour créer des agents LangGraph.
 
 ## Templates Disponibles
 
-Les templates suivants sont disponibles ou en cours de développement :
+Les templates suivants sont disponibles :
 
-- 🔄 **Simple Agent** : Agent de base avec un ou plusieurs outils *(à venir)*
-- 🔄 **Sequential Agent** : Pipeline séquentiel d'agents *(à venir)*
-- 🔄 **Parallel Agent** : Agents exécutés en parallèle *(à venir)*
-- 🔄 **Loop Agent** : Boucle d'amélioration itérative *(à venir)*
-- 🔄 **RAG Agent** : Agent avec Retrieval-Augmented Generation *(à venir)*
-- 🔄 **Custom Agent** : Logique personnalisée avec orchestration spécifique *(à venir)*
+- ✅ **Simple Agent** : Agent de base avec un ou plusieurs outils
+- ✅ **Sequential Agent** : Pipeline séquentiel d'agents
+- ✅ **Parallel Agent** : Agents exécutés en parallèle
+- ✅ **Loop Agent** : Boucle d'amélioration itérative
+- ✅ **RAG Agent** : Agent avec Retrieval-Augmented Generation
+- ✅ **Custom Agent** : Logique personnalisée avec orchestration spécifique
 
 ## Prérequis
 
 - **Python** : Version 3.10 ou supérieure
-- **Gestionnaire de paquets** : Poetry ou uv (recommandé)
-- **LangChain** : Version 0.1.0 ou supérieure
-- **LangGraph** : Version 0.1.0 ou supérieure
+- **Gestionnaire de paquets** : uv (recommandé) ou pip
+- **LangChain** : Version 1.0.0 ou supérieure
+- **LangGraph** : Version 1.0.0 ou supérieure
 
 ## Utilisation
 
