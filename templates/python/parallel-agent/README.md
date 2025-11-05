@@ -97,3 +97,5 @@ Modifier les chercheurs dans `src/parallel_agent/sub_agents.py` pour adapter aux
 - Modifier les domaines de recherche
 - Personnaliser l'agent de fusion
 
+
+

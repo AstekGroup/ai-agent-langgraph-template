@@ -1,10 +1,18 @@
 """Agents de recherche parallèle et agent de fusion."""
 
 import os
-from langchain_core.messages import BaseMessage, SystemMessage
+from pathlib import Path
+from langchain_core.messages import BaseMessage, SystemMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from langchain_anthropic import ChatAnthropic
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+# Charger le fichier .env si disponible
+env_path = Path(__file__).parent.parent.parent / '.env'
+if env_path.exists():
+    load_dotenv(env_path)
 
 
 def get_llm():
@@ -17,6 +25,17 @@ def get_llm():
         if not api_key:
             raise ValueError("ANTHROPIC_API_KEY must be set when using Anthropic")
         return ChatAnthropic(model=model_name, api_key=api_key)
+    elif provider == "google":
+        api_key = os.getenv("GOOGLE_API_KEY")
+        if not api_key:
+            raise ValueError("GOOGLE_API_KEY must be set when using Google")
+        # Configuration spécifique pour Gemini avec support des tool calls
+        return ChatGoogleGenerativeAI(
+            model=model_name,
+            google_api_key=api_key,
+            convert_system_message_to_human=True,
+            temperature=0.7
+        )
     else:  # openai par défaut
         api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
@@ -145,6 +164,21 @@ Be comprehensive but concise."""),
             messages.append(
                 SystemMessage(content="Research results:\n" + "\n".join(synthesis_context))
             )
+        
+        # Pour Gemini, s'assurer que les messages se terminent par un message utilisateur
+        provider = os.getenv("LLM_PROVIDER", "openai").lower()
+        if provider == "google":
+            # Convertir le dernier SystemMessage en HumanMessage pour Gemini
+            if messages and isinstance(messages[-1], SystemMessage):
+                last_msg = messages.pop()
+                messages.append(
+                    HumanMessage(content=last_msg.content)
+                )
+            # S'assurer qu'il y a un message utilisateur à la fin
+            elif not messages or not isinstance(messages[-1], HumanMessage):
+                messages.append(
+                    HumanMessage(content="Please synthesize these research results.")
+                )
         
         response = chain.invoke({"messages": messages})
         state["synthesis_report"] = response.content

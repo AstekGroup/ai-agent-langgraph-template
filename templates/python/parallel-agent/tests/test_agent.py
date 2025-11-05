@@ -57,3 +57,5 @@ async def test_parallel_research():
     assert "carbon_capture_result" in response
     assert "synthesis_report" in response
 
+
+

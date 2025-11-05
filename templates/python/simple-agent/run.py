@@ -2,6 +2,7 @@
 """Script pour lancer l'agent simple de manière interactive."""
 
 import asyncio
+import json
 from pathlib import Path
 from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage
@@ -12,7 +13,43 @@ env_path = Path(__file__).parent / '.env'
 if env_path.exists():
     load_dotenv(env_path)
 else:
-    print("⚠️  Avertissement: fichier .env introuvable. Assurez-vous qu'il existe et contient OPENAI_API_KEY ou ANTHROPIC_API_KEY")
+    print("⚠️  Avertissement: fichier .env introuvable. Assurez-vous qu'il existe et contient OPENAI_API_KEY, ANTHROPIC_API_KEY ou GOOGLE_API_KEY")
+
+
+def extract_text_from_content(content):
+    """Extrait le texte du contenu, gérant les différents formats de réponse."""
+    if content is None:
+        return ""
+    
+    # Si c'est une chaîne, la retourner directement
+    if isinstance(content, str):
+        return content
+    
+    # Si c'est une liste (format Gemini avec dicts)
+    if isinstance(content, list):
+        texts = []
+        for item in content:
+            if isinstance(item, dict):
+                # Format Gemini: {'type': 'text', 'text': '...'}
+                if item.get('type') == 'text' and 'text' in item:
+                    texts.append(item['text'])
+                # Format avec 'content' key
+                elif 'content' in item:
+                    texts.append(str(item['content']))
+            elif isinstance(item, str):
+                texts.append(item)
+        return "\n".join(texts) if texts else ""
+    
+    # Si c'est un dictionnaire
+    if isinstance(content, dict):
+        # Format Gemini: {'type': 'text', 'text': '...'}
+        if content.get('type') == 'text' and 'text' in content:
+            return content['text']
+        # Autre format dict
+        return json.dumps(content, ensure_ascii=False, indent=2)
+    
+    # Sinon, convertir en string
+    return str(content)
 
 
 async def main():
@@ -55,8 +92,10 @@ async def main():
                     last_message = event["messages"][-1]
                     if hasattr(last_message, "content"):
                         if last_message.content:
-                            response_text = last_message.content
-                            print(f"Agent: {response_text}\n")
+                            extracted_text = extract_text_from_content(last_message.content)
+                            if extracted_text:
+                                response_text = extracted_text
+                                print(f"Agent: {response_text}\n")
             
             if not response_text:
                 print("Agent: (Pas de réponse)\n")

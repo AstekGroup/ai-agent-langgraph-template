@@ -105,3 +105,5 @@ Modifiez les variables d'environnement dans `.env` :
 - `LLM_PROVIDER` : `openai` ou `anthropic`
 - `LLM_MODEL` : Nom du modèle (ex: `gpt-4o-mini`, `claude-3-5-sonnet-20241022`)
 
+
+

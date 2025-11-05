@@ -105,3 +105,5 @@ Modifier les agents dans `src/loop_agent/sub_agents.py` pour adapter :
 - Optimisation itérative
 - Amélioration jusqu'à critères de qualité
 
+
+

@@ -25,6 +25,7 @@ class AgentState(TypedDict):
     grammar_suggestions: Annotated[str | None, "Suggestions grammaticales"]
     tone_check_result: Annotated[str | None, "Résultat de vérification du ton"]
     iteration: Annotated[int, "Numéro d'itération dans la boucle critique/revision"]
+    regeneration_count: Annotated[int, "Nombre de régénérations de l'histoire"]
 
 
 def should_continue_critic_loop(state: AgentState) -> Literal["critic", "end"]:
@@ -45,6 +46,11 @@ def should_continue_critic_loop(state: AgentState) -> Literal["critic", "end"]:
 def should_regenerate_story(state: AgentState) -> Literal["regenerate", "end"]:
     """Détermine si on doit régénérer l'histoire basé sur le ton."""
     tone_result = state.get("tone_check_result", "")
+    regeneration_count = state.get("regeneration_count", 0)
+    
+    # Limiter les régénérations pour éviter les boucles infinies
+    if regeneration_count >= 2:
+        return "end"
     
     if tone_result == "negative":
         return "regenerate"
@@ -101,4 +107,6 @@ def create_graph():
 
 # Instance globale du graphe
 agent_graph = create_graph()
+
+
 

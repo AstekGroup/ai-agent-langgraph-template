@@ -60,3 +60,5 @@ def create_graph():
 # Instance globale du graphe
 agent_graph = create_graph()
 
+
+

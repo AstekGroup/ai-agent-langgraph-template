@@ -74,3 +74,5 @@ async def test_agent_weather_query():
     last_message = response["messages"][-1]
     assert hasattr(last_message, "content")
 
+
+

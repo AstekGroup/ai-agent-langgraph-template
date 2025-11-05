@@ -96,3 +96,5 @@ Modifier les agents dans `src/sequential_agent/sub_agents.py` pour adapter le pi
 - Ajouter des étapes supplémentaires
 - Modifier l'ordre des agents
 
+
+

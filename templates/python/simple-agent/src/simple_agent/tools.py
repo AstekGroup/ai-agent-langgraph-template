@@ -66,3 +66,5 @@ def get_weather(
 # Liste des outils disponibles
 tools = [get_weather]
 
+
+

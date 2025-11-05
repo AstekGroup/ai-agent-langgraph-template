@@ -14,3 +14,5 @@ else:
     if env_example_path.exists():
         load_dotenv(env_example_path)
 
+
+

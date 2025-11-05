@@ -1,10 +1,31 @@
 """Agents pour la boucle d'amélioration."""
 
 import os
-from langchain_core.messages import BaseMessage
+from pathlib import Path
+from langchain_core.messages import BaseMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from langchain_anthropic import ChatAnthropic
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+# Charger le fichier .env si disponible
+env_path = Path(__file__).parent.parent.parent / '.env'
+if env_path.exists():
+    load_dotenv(env_path)
+
+
+def ensure_human_message_at_end(messages):
+    """S'assure que les messages se terminent par un HumanMessage pour Gemini."""
+    provider = os.getenv("LLM_PROVIDER", "openai").lower()
+    if provider == "google":
+        messages = list(messages) if messages else []
+        # Vérifier si le dernier message est un HumanMessage
+        if not messages or not isinstance(messages[-1], HumanMessage):
+            # Ajouter un HumanMessage vide si nécessaire
+            messages.append(HumanMessage(content="Please proceed."))
+        return messages
+    return messages
 
 
 def get_llm():
@@ -17,6 +38,17 @@ def get_llm():
         if not api_key:
             raise ValueError("ANTHROPIC_API_KEY must be set when using Anthropic")
         return ChatAnthropic(model=model_name, api_key=api_key)
+    elif provider == "google":
+        api_key = os.getenv("GOOGLE_API_KEY")
+        if not api_key:
+            raise ValueError("GOOGLE_API_KEY must be set when using Google")
+        # Configuration spécifique pour Gemini avec support des tool calls
+        return ChatGoogleGenerativeAI(
+            model=model_name,
+            google_api_key=api_key,
+            convert_system_message_to_human=True,
+            temperature=0.7
+        )
     else:  # openai par défaut
         api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
@@ -43,7 +75,7 @@ Be creative and engaging."""),
     
     def writer_node(state: dict):
         """Génère le premier draft."""
-        messages = state["messages"]
+        messages = ensure_human_message_at_end(state["messages"])
         response = chain.invoke({"messages": messages})
         state["current_document"] = response.content
         state["iteration"] = 0
@@ -78,7 +110,7 @@ Output only the critique OR the exact completion phrase."""),
         ])
         
         chain = prompt | llm
-        messages = state["messages"]
+        messages = ensure_human_message_at_end(state["messages"])
         response = chain.invoke({"messages": messages})
         state["criticism"] = response.content
         return {"messages": [response], "criticism": response.content}
@@ -118,7 +150,7 @@ Your task:
         ])
         
         chain = prompt | llm
-        messages = state["messages"]
+        messages = ensure_human_message_at_end(state["messages"])
         response = chain.invoke({"messages": messages})
         state["current_document"] = response.content
         state["iteration"] = state.get("iteration", 0) + 1

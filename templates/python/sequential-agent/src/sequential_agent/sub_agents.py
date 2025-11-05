@@ -1,10 +1,18 @@
 """Agents spécialisés pour le pipeline séquentiel."""
 
 import os
-from langchain_core.messages import BaseMessage, SystemMessage
+from pathlib import Path
+from langchain_core.messages import BaseMessage, SystemMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from langchain_anthropic import ChatAnthropic
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+# Charger le fichier .env si disponible
+env_path = Path(__file__).parent.parent.parent / '.env'
+if env_path.exists():
+    load_dotenv(env_path)
 
 
 def get_llm():
@@ -17,6 +25,17 @@ def get_llm():
         if not api_key:
             raise ValueError("ANTHROPIC_API_KEY must be set when using Anthropic")
         return ChatAnthropic(model=model_name, api_key=api_key)
+    elif provider == "google":
+        api_key = os.getenv("GOOGLE_API_KEY")
+        if not api_key:
+            raise ValueError("GOOGLE_API_KEY must be set when using Google")
+        # Configuration spécifique pour Gemini avec support des tool calls
+        return ChatGoogleGenerativeAI(
+            model=model_name,
+            google_api_key=api_key,
+            convert_system_message_to_human=True,
+            temperature=0.7
+        )
     else:  # openai par défaut
         api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
@@ -89,6 +108,21 @@ Output your review as concise bullet points."""),
                 SystemMessage(content=f"Content to review: {state['generated_content']}")
             )
         
+        # Pour Gemini, s'assurer que les messages se terminent par un message utilisateur
+        provider = os.getenv("LLM_PROVIDER", "openai").lower()
+        if provider == "google":
+            # Convertir le dernier SystemMessage en HumanMessage pour Gemini
+            if review_messages and isinstance(review_messages[-1], SystemMessage):
+                last_msg = review_messages.pop()
+                review_messages.append(
+                    HumanMessage(content=last_msg.content)
+                )
+            # S'assurer qu'il y a un message utilisateur à la fin
+            elif not review_messages or not isinstance(review_messages[-1], HumanMessage):
+                review_messages.append(
+                    HumanMessage(content="Please review the content.")
+                )
+        
         response = chain.invoke({"messages": review_messages})
         state["review_feedback"] = response.content
         return {"messages": [response], "review_feedback": response.content}
@@ -122,6 +156,21 @@ Output only the refined content, no explanations."""),
             refine_messages.append(
                 SystemMessage(content=f"Original content: {state['generated_content']}\n\nReview feedback: {state['review_feedback']}")
             )
+        
+        # Pour Gemini, s'assurer que les messages se terminent par un message utilisateur
+        provider = os.getenv("LLM_PROVIDER", "openai").lower()
+        if provider == "google":
+            # Convertir le dernier SystemMessage en HumanMessage pour Gemini
+            if refine_messages and isinstance(refine_messages[-1], SystemMessage):
+                last_msg = refine_messages.pop()
+                refine_messages.append(
+                    HumanMessage(content=last_msg.content)
+                )
+            # S'assurer qu'il y a un message utilisateur à la fin
+            elif not refine_messages or not isinstance(refine_messages[-1], HumanMessage):
+                refine_messages.append(
+                    HumanMessage(content="Please refine the content based on the feedback.")
+                )
         
         response = chain.invoke({"messages": refine_messages})
         state["final_content"] = response.content

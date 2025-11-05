@@ -55,3 +55,5 @@ async def test_rag_retrieval():
     assert "messages" in response
     assert len(response["messages"]) > 0
 
+
+

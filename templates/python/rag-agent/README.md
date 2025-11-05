@@ -114,3 +114,5 @@ Modifiez les variables d'environnement et la logique dans `get_retriever()` pour
 - Chatbot avec connaissances spécifiques
 - Recherche dans une base de connaissances
 
+
+
